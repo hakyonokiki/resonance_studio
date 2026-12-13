@@ -1,0 +1,89 @@
+name: Release archives
+run-name: Build and attach ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag with a draft release
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-archives-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate version tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Use a version tag in the form v1.2.3."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run desktop:build
+        env:
+          RESONANCE_DESKTOP_PLATFORMS: linux,win32
+          RESONANCE_DESKTOP_ARCH: x64
+      - name: Package archives
+        run: |
+          (
+            cd dist
+            zip -q -r ../release/Resonance-Studio-Web.zip .
+          )
+          zip -q -r release/Resonance-Studio-Web.zip README.md PLAN.md THIRD_PARTY_NOTICES.md docs
+          tar -czf release/Resonance-Studio-Linux-x64.tar.gz -C release 'Resonance Studio-linux-x64'
+          (
+            cd release
+            zip -q -r Resonance-Studio-Windows-x64.zip 'Resonance Studio-win32-x64'
+          )
+          unzip -tq release/Resonance-Studio-Web.zip
+          unzip -tq release/Resonance-Studio-Windows-x64.zip
+          gzip -t release/Resonance-Studio-Linux-x64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resonance-release-archives
+          path: |
+            release/Resonance-Studio-Web.zip
+            release/Resonance-Studio-Windows-x64.zip
+            release/Resonance-Studio-Linux-x64.tar.gz
+          if-no-files-found: error
+  attach:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: resonance-release-archives
+          path: release
+      - name: Attach files to draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')" != true ]]; then
+            echo "Create a draft release for this tag before attaching files."
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            release/Resonance-Studio-Web.zip \
+            release/Resonance-Studio-Windows-x64.zip \
+            release/Resonance-Studio-Linux-x64.tar.gz

@@ -1,0 +1,49 @@
+{
+  "name": "resonance-studio",
+  "version": "0.1.0",
+  "description": "Local, audio-reactive visual studio.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "desktop:dev": "npm run build && electron .",
+    "desktop:build": "npm run build && node scripts/package-desktop.mjs",
+    "scenes:thumbnails": "node scripts/thumbnails.mjs",
+    "bench": "node scripts/benchmark.mjs",
+    "desktop:smoke": "node scripts/desktop-smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakyonokiki/resonance_studio.git"
+  },
+  "type": "module",
+  "homepage": "https://github.com/hakyonokiki/resonance_studio#readme",
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "webm-muxer": "^5.1.4"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "main": "desktop/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
